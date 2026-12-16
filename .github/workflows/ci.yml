@@ -1,0 +1,54 @@
+name: Integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: backend:sdk/src:mcp-server:verifier
+      AGENTPROOF_ANVIL_TEST: '1'
+      AGENTPROOF_RPC_URL: http://127.0.0.1:18545
+      AGENTPROOF_CHAIN_DIR: .local/chain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --frozen
+      - run: mkdir -p .local/chain
+      - run: uv run alembic -c backend/alembic.ini upgrade head
+      - working-directory: contracts
+        run: npm ci && forge test
+      - working-directory: frontend
+        run: npm ci && npm run build && npx playwright install --with-deps chromium
+      - env:
+          SEED_E2E: '1'
+          CHAIN_E2E: '1'
+          AUDIT_E2E: '1'
+        run: |
+          anvil --silent --port 18545 > .local/anvil.log 2>&1 &
+          anvil_pid=$!
+          uv run uvicorn app.main:app --host 127.0.0.1 > .local/api.log 2>&1 &
+          api_pid=$!
+          uv run python -m audit_mcp --http > .local/mcp.log 2>&1 &
+          mcp_pid=$!
+          trap 'kill "$anvil_pid" "$api_pid" "$mcp_pid"' EXIT
+          for attempt in {1..30}; do
+            if cast chain-id --rpc-url "$AGENTPROOF_RPC_URL"; then break; fi
+            sleep 1
+          done
+          uv run pytest backend/tests sdk/tests
+          curl --retry 20 --retry-connrefused --fail http://127.0.0.1:8000/health
+          npm --prefix frontend run e2e
+      - run: uv build sdk
+      - name: Validate Compose schema
+        env:
+          MYSQL_ROOT_PASSWORD: config-check-placeholder
+          MYSQL_PASSWORD: config-check-placeholder
+          JWT_SECRET: config-check-placeholder
+        run: docker compose config --quiet

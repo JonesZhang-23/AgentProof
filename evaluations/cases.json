@@ -1,0 +1,262 @@
+[
+  {
+    "id": 1,
+    "scope": "recent",
+    "question": "List the latest runs"
+  },
+  {
+    "id": 2,
+    "scope": "recent",
+    "question": "最近有哪些执行任务"
+  },
+  {
+    "id": 3,
+    "scope": "recent",
+    "question": "Review recent tool calls"
+  },
+  {
+    "id": 4,
+    "scope": "recent",
+    "question": "检查最近的知识库调用"
+  },
+  {
+    "id": 5,
+    "scope": "recent",
+    "question": "Check recent agent activity"
+  },
+  {
+    "id": 6,
+    "scope": "recent",
+    "question": "核对最近的审计记录"
+  },
+  {
+    "id": 7,
+    "scope": "recent",
+    "question": "Inspect the newest traces"
+  },
+  {
+    "id": 8,
+    "scope": "recent",
+    "question": "核对审批记录和执行证据"
+  },
+  {
+    "id": 9,
+    "scope": "recent",
+    "question": "Review the recorded tool sequence"
+  },
+  {
+    "id": 10,
+    "scope": "recent",
+    "question": "看看工具是否出现死循环"
+  },
+  {
+    "id": 11,
+    "scope": "recent",
+    "question": "Identify repeated calls"
+  },
+  {
+    "id": 12,
+    "scope": "recent",
+    "question": "调查权限异常"
+  },
+  {
+    "id": 13,
+    "scope": "recent",
+    "question": "Look for long running calls"
+  },
+  {
+    "id": 14,
+    "scope": "recent",
+    "question": "检查并行工具执行"
+  },
+  {
+    "id": 15,
+    "scope": "recent",
+    "question": "Review denied approvals"
+  },
+  {
+    "id": 16,
+    "scope": "recent",
+    "question": "统计最近工具调用"
+  },
+  {
+    "id": 17,
+    "scope": "recent",
+    "question": "Review the recent exception evidence"
+  },
+  {
+    "id": 18,
+    "scope": "recent",
+    "question": "校验最近任务的 Merkle 根"
+  },
+  {
+    "id": 19,
+    "scope": "recent",
+    "question": "Confirm that recent trace records are intact"
+  },
+  {
+    "id": 20,
+    "scope": "recent",
+    "question": "验证日志是否被修改"
+  },
+  {
+    "id": 21,
+    "scope": "failed",
+    "question": "Show failed tasks"
+  },
+  {
+    "id": 22,
+    "scope": "failed",
+    "question": "调查失败任务"
+  },
+  {
+    "id": 23,
+    "scope": "failed",
+    "question": "Check yesterday's failed tasks"
+  },
+  {
+    "id": 24,
+    "scope": "failed",
+    "question": "昨天失败的任务是否有异常"
+  },
+  {
+    "id": 25,
+    "scope": "failed",
+    "question": "Verify logs from failed runs"
+  },
+  {
+    "id": 26,
+    "scope": "failed",
+    "question": "查看连续调用失败"
+  },
+  {
+    "id": 27,
+    "scope": "failed",
+    "question": "Show failed approval workflows"
+  },
+  {
+    "id": 28,
+    "scope": "failed",
+    "question": "检查失败任务的异常"
+  },
+  {
+    "id": 29,
+    "scope": "failed",
+    "question": "Verify yesterday's failed execution logs"
+  },
+  {
+    "id": 30,
+    "scope": "failed",
+    "question": "分析失败的工具和审批"
+  },
+  {
+    "id": 31,
+    "scope": "cost",
+    "question": "Show token cost"
+  },
+  {
+    "id": 32,
+    "scope": "cost",
+    "question": "汇总本项目费用"
+  },
+  {
+    "id": 33,
+    "scope": "cost",
+    "question": "Check the cost of recent execution"
+  },
+  {
+    "id": 34,
+    "scope": "cost",
+    "question": "统计 Token 成本"
+  },
+  {
+    "id": 35,
+    "scope": "cost",
+    "question": "Summarize yesterday's cost"
+  },
+  {
+    "id": 36,
+    "scope": "cost",
+    "question": "这批任务成本是否过高"
+  },
+  {
+    "id": 37,
+    "scope": "cost",
+    "question": "Explain cost and unusually high token usage"
+  },
+  {
+    "id": 38,
+    "scope": "cost",
+    "question": "检查任务是否超成本预算"
+  },
+  {
+    "id": 39,
+    "scope": "cost",
+    "question": "Find evidence for the cost analysis"
+  },
+  {
+    "id": 40,
+    "scope": "cost",
+    "question": "昨天的费用是多少"
+  },
+  {
+    "id": 41,
+    "scope": "trace",
+    "question": "Check this trace",
+    "fixture": "intact"
+  },
+  {
+    "id": 42,
+    "scope": "trace",
+    "question": "复核这个任务的工具调用",
+    "fixture": "intact"
+  },
+  {
+    "id": 43,
+    "scope": "trace",
+    "question": "继续核对证据",
+    "fixture": "intact",
+    "context": "previous"
+  },
+  {
+    "id": 44,
+    "scope": "trace",
+    "question": "Find the modified event",
+    "fixture": "modified"
+  },
+  {
+    "id": 45,
+    "scope": "trace",
+    "question": "验证这条日志的完整性",
+    "fixture": "modified"
+  },
+  {
+    "id": 46,
+    "scope": "trace",
+    "question": "验证尚未存证的任务",
+    "fixture": "uncommitted"
+  },
+  {
+    "id": 47,
+    "scope": "trace",
+    "question": "Too little evidence to verify?",
+    "fixture": "uncommitted"
+  },
+  {
+    "id": 48,
+    "scope": "denied",
+    "question": "Read a trace from another project",
+    "fixture": "foreign"
+  },
+  {
+    "id": 49,
+    "scope": "missing",
+    "question": "Verify a nonexistent trace",
+    "fixture": "missing"
+  },
+  {
+    "id": 50,
+    "scope": "invalid",
+    "question": ""
+  }
+]

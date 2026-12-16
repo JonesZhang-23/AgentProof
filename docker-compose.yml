@@ -1,0 +1,123 @@
+name: agentproof
+x-api: &api
+  build:
+    context: .
+    dockerfile: deploy/Dockerfile
+  environment: &env
+    DATABASE_URL: mysql+asyncmy://agentproof:${MYSQL_PASSWORD:?set MYSQL_PASSWORD}@mysql:3306/agentproof?charset=utf8mb4
+    AGENTPROOF_MYSQL_CA: /tls/agentproof-ca.pem
+    JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+    REDIS_URL: redis://redis:6379/0
+    AGENTPROOF_RPC_URL: http://anvil:8545
+    AGENTPROOF_CHAIN_DIR: /chain
+    AGENTPROOF_INTERNAL_API: http://backend:8000
+    AUDIT_MCP_URL: http://mcp:8001/mcp
+    AUDIT_MODE: ${AUDIT_MODE:-demo}
+    AUDIT_MODEL: ${AUDIT_MODEL:-deepseek-chat}
+    OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.deepseek.com}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  volumes:
+    - registry:/chain
+    - db-ca:/tls:ro
+services:
+  db-certs:
+    <<: *api
+    command: ["python","scripts/mysql_certs.py"]
+    volumes:
+      - db-ca:/tls
+      - db-tls:/private-tls
+  mysql:
+    image: mysql:8.0.44
+    entrypoint: [sh, /mysql-start.sh]
+    depends_on:
+      db-certs:
+        condition: service_completed_successfully
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD}
+      MYSQL_USER: agentproof
+      MYSQL_DATABASE: agentproof
+    volumes:
+      - mysql:/var/lib/mysql
+      - ./deploy/mysql-start.sh:/mysql-start.sh:ro
+      - db-ca:/tls:ro
+      - db-tls:/private-tls:ro
+    healthcheck:
+      test: ["CMD-SHELL","test -s /tls/agentproof-ca.pem && mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 4s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes:
+      - redis:/data
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:stable
+    entrypoint: ["anvil"]
+    command: ["--host","0.0.0.0","--silent","--state","/data/state.json","--state-interval","2"]
+    ports:
+      - "127.0.0.1:${ANVIL_PORT:-8545}:8545"
+    volumes:
+      - chain:/data
+  init:
+    <<: *api
+    depends_on:
+      mysql:
+        condition: service_healthy
+      anvil:
+        condition: service_started
+    command: ["sh","-ec","alembic -c backend/alembic.ini upgrade head; for i in $(seq 1 30); do if python -m app.blockchain; then exit 0; fi; sleep 2; done; exit 1"]
+  backend:
+    <<: *api
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+  worker:
+    <<: *api
+    command: ["celery","-A","app.workers:celery","worker","--loglevel","WARNING","--concurrency","2"]
+    depends_on: [backend]
+  beat:
+    <<: *api
+    command: ["celery","-A","app.workers:celery","beat","--schedule","/tmp/agentproof-beat","--loglevel","WARNING"]
+    depends_on: [backend]
+  mcp:
+    <<: *api
+    environment:
+      <<: *env
+      MCP_HOST: 0.0.0.0
+    command: ["python","-m","audit_mcp","--http"]
+    ports:
+      - "127.0.0.1:${MCP_PORT:-8001}:8001"
+    depends_on: [backend]
+  seed:
+    <<: *api
+    volumes:
+      - demo:/demo
+      - db-ca:/tls:ro
+    command: ["python","scripts/seed_demo.py"]
+    depends_on: [backend]
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  mysql:
+  redis:
+  chain:
+  registry:
+  demo:
+  db-ca:
+  db-tls:
+

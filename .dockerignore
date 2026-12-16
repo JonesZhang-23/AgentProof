@@ -1,0 +1,10 @@
+.venv
+.local
+.env*
+**/node_modules
+**/.venv
+**/__pycache__
+.git
+frontend
+contracts
+docs

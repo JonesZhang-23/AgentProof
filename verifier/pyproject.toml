@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentproof-verifier"
+version = "0.1.0"
+description = "Independent verifier for AgentProof v1 event exports"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = ["web3>=7,<8", "rfc8785>=0.1,<1"]
+
+[project.scripts]
+agentproof-verify = "agentproof_verify:main"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["agentproof_verify.py"]
+
