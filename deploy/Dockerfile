@@ -9,5 +9,5 @@ COPY backend backend
 COPY mcp-server mcp-server
 COPY sdk/src sdk/src
 COPY verifier verifier
-COPY scripts scripts
+COPY deploy/bootstrap deploy/bootstrap
 CMD ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log"]

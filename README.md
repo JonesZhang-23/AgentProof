@@ -1,43 +1,95 @@
 # AgentProof
 
-AgentProof 帮你看清 Python Agent 一次任务里调用了哪些工具、在哪里失败，以及哪一步经过人工批准。执行结束后，可以核对导出的记录是否与当时的存证一致。
+AgentProof 为 Python Agent 记录每次任务调用了哪些工具、各步骤耗时多久，以及操作经过了谁的审批。开发时可以从控制台追查一次失败，审计时可以导出记录，核对它是否与提交时的存证一致。
 
-例如，跑一次 Redis 故障分析后，你可以在控制台展开任务，查看工具调用顺序和结果。如果接入模拟退款工具，还可以让高金额请求先等管理员批准。
+例如，Agent 收到「检查 Redis 内存」后调用检索工具。接入 SDK 后，这次任务会出现在控制台，点开即可查看调用、参数和结果。需要控制退款等操作时，可以给工具加人工审批。
 
-## 本地试用
+## 快速开始
 
-需要 Python 3.11 及以上版本和正在运行的 Docker Compose 环境。在仓库根目录执行：
+需要 Git、Python 3.11 或更新版本，以及正在运行的 Docker 和 Compose。首次启动会下载镜像，Demo 模式无需模型 API Key。
+
+### 1. 启动本地服务
 
 ```bash
+git clone https://github.com/JonesZhang-23/AgentProof.git
+cd AgentProof
 python scripts/start-demo.py
 ```
 
-打开 [控制台](http://localhost:3000)，注册并登录，创建一个项目。这个启动脚本使用 Demo 模式，可以查看示例数据、存证和审计流程，无需模型 API Key。
+如果系统使用 `python3` 命令，请把启动命令中的 `python` 换成 `python3`。等待命令执行完毕，打开 [AgentProof 控制台](http://localhost:3000)。后端默认监听 `http://localhost:8000`。端口冲突或启动失败时，可查看 [部署指南](docs/deployment.md)。
 
-## 记录一次自己的调用
+### 2. 创建项目与密钥
 
-在项目的 **API Keys** 页面创建一个包含 `write` 权限的密钥。把密钥设置到当前终端的 `AGENTPROOF_API_KEY` 环境变量。SDK 默认连接 `http://localhost:8000`，使用其他地址时可设置 `AGENTPROOF_ENDPOINT`。
+1. 在控制台使用邮箱注册并登录。
+2. 打开 **项目管理（Projects）**，点击 **新建项目**，为示例创建一个项目。创建后点击 **进入项目**。
+3. 打开 **API Keys**，点击 **新建 API Key**，勾选 `write`，保存并复制密钥。它用于 SDK 写入执行记录。接下来在控制台查看记录时使用已登录的账户。
 
-在仓库根目录用同一个 Python 环境安装 SDK、运行样例：
+### 3. 运行第一个示例
 
-```bash
-python -m pip install ./sdk
-python examples/basic-agent/main.py
+在仓库根目录执行。输入密钥时使用刚在控制台复制的值。
+
+**Windows PowerShell**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install ./sdk
+$key = Read-Host "AgentProof API Key" -AsSecureString
+$env:AGENTPROOF_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
+.\.venv\Scripts\python.exe examples/basic-agent/main.py
 ```
 
-脚本会打印任务 ID。回到控制台的 **Traces** 页面，打开对应的任务看调用详情。在自己的程序里，可以用 `with client.task(...)` 包住一次任务，再给想记录的函数加上 `@trace(...)`。审批需要接入受控工具调用，具体示例见 [SDK 指南](docs/sdk-guide.md)。
+**Bash（Linux 或 macOS）**
 
-## 查看存证
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install ./sdk
+read -rs -p 'AgentProof API Key: ' AGENTPROOF_API_KEY
+echo
+export AGENTPROOF_API_KEY
+.venv/bin/python examples/basic-agent/main.py
+```
 
-在 **Verification** 中选择已完成存证的任务，核对链上存证与当前记录。完整记录留在数据库，链上保存每批记录的摘要和批次信息。这能检查已提交的记录是否后来发生变化。原始输入的真实性和采集是否遗漏仍需业务证据。
+示例执行一次模拟知识检索，最后打印任务 ID 和上传状态。回到刚创建的项目，在 **执行追踪（Traces）** 中找到「Redis 故障分析」。打开详情后，可以看到 `search_knowledge` 调用及结果。如果状态是 `delivery unconfirmed`，先确认密钥属于当前项目且有 `write` 权限，再检查后端地址。使用非默认端口时，在运行示例前设置 `AGENTPROOF_ENDPOINT`。
 
-## 从哪里读代码
+### 4. 核对完整性
 
-| 目录 | 内容 |
+在任务详情点击 **验证**，然后点击 **开始校验**。如果该任务还未存证，回到已完成的任务详情点击 **存证**，提交完成后再校验。验证页面会显示链上根与按当前记录重算的根，也可导出证明。
+
+## 接入自己的 Python Agent
+
+给要记录的工具加上 `@trace`，再用 `client.task()` 包住一次业务任务。SDK 从当前进程读取上面设置的密钥。下面的示例可以放进现有 Agent 的入口。
+
+```python
+from agentproof import AgentProof, trace
+
+
+@trace(name="lookup_order")
+def lookup_order(order_id):
+    return {"order_id": order_id, "status": "paid"}
+
+
+with AgentProof() as client:
+    with client.task("查询订单"):
+        lookup_order("demo-001")
+    if not client.flush():
+        print("上传暂未确认，请检查服务连接")
+```
+
+替换函数前，先决定哪些参数和返回值适合记录。要让实际退款先经过审批，应使用 SDK 的受控调用接口并配置策略。接入步骤和示例见 [SDK 指南](docs/sdk-guide.md)。
+
+## 记录怎样变成证据
+
+SDK 将执行记录发给后端，后端保存记录并安排异步存证。链上登记的是一批记录的摘要（Merkle 根）及批次信息，事件正文、工具参数和报告保存在链下。核验会重算摘要，与链上的值比较。它能发现提交后发生的记录变化，原始输入的真实性和采集是否完整仍需业务证据。Demo 使用本地开发链。
+
+## 项目目录
+
+| 入口 | 查看内容 |
 | --- | --- |
-| [`sdk/`](sdk/) 和 [`examples/`](examples/) | 在 Python 项目中记录调用，运行接入和审批示例 |
-| [`frontend/`](frontend/) | 浏览器控制台 |
-| [`backend/`](backend/) 和 [`mcp-server/`](mcp-server/) | 接收执行记录、处理审批和存证，为审计提供查询工具 |
-| [`contracts/`](contracts/) 和 [`verifier/`](verifier/) | 链上存证合约，以及核对导出证明的独立工具 |
+| [`sdk/`](sdk/) 与 [`examples/`](examples/) | Python SDK、接入样例与审批演示 |
+| [`frontend/`](frontend/) 与 [`backend/`](backend/) | 控制台、API、记录存储、审批和异步任务 |
+| [`contracts/`](contracts/) 与 [`verifier/`](verifier/) | 存证合约、独立证明校验 |
+| [`mcp-server/`](mcp-server/) | 审计工作流查询执行记录与证据的工具服务 |
+| [`deploy/`](deploy/) 与 [`scripts/`](scripts/) | 容器启动文件、面向开发者的启动和复验脚本 |
+| [`docs/`](docs/) | 部署、架构、核验协议和测试记录 |
 
-[部署指南](docs/deployment.md) · [架构说明](docs/architecture.md) · [独立验证](docs/verification-protocol.md) · [Apache 2.0 许可证](LICENSE)
+下一步可查看 [部署指南](docs/deployment.md)、[系统架构](docs/architecture.md) 或 [独立核验协议](docs/verification-protocol.md)。代码采用 [Apache 2.0 许可证](LICENSE)。

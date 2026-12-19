@@ -18,3 +18,10 @@ test-results/
 contracts/cache/
 contracts/out/
 contracts/broadcast/
+
+# Local reports and coursework files
+/benchmarks/results/
+/docs/course-design.md
+/*.doc
+/*.docx
+/*.zip

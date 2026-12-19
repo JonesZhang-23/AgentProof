@@ -22,7 +22,7 @@ x-api: &api
 services:
   db-certs:
     <<: *api
-    command: ["python","scripts/mysql_certs.py"]
+    command: ["python","deploy/bootstrap/mysql_certs.py"]
     volumes:
       - db-ca:/tls
       - db-tls:/private-tls
@@ -39,7 +39,7 @@ services:
       MYSQL_DATABASE: agentproof
     volumes:
       - mysql:/var/lib/mysql
-      - ./deploy/mysql-start.sh:/mysql-start.sh:ro
+      - ./deploy/bootstrap/mysql-start.sh:/mysql-start.sh:ro
       - db-ca:/tls:ro
       - db-tls:/private-tls:ro
     healthcheck:
@@ -103,7 +103,7 @@ services:
     volumes:
       - demo:/demo
       - db-ca:/tls:ro
-    command: ["python","scripts/seed_demo.py"]
+    command: ["python","deploy/bootstrap/seed_demo.py"]
     depends_on: [backend]
   frontend:
     build: ./frontend
